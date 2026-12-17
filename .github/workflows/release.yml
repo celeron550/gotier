@@ -1,0 +1,69 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*' # Dispara sempre que você subir uma tag começando com "v" (ex: v1.0.0)
+
+permissions:
+  contents: write # Necessário para criar a Release automaticamente
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            platform: windows
+            asset_name: gotier-windows-amd64.exe
+            binary_path: bin/gotier-app.exe
+          - os: ubuntu-latest
+            platform: linux
+            asset_name: gotier-linux-amd64
+            binary_path: bin/gotier-app
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Instalar Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+
+      - name: Instalar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Dependências do sistema (Linux)
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+
+      - name: Instalar Wails v3 CLI
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@latest
+
+      - name: Compilar aplicativo
+        run: wails3 build
+
+      - name: Renomear executável
+        shell: bash
+        run: |
+          if [ -f "${{ matrix.binary_path }}" ]; then
+            mv "${{ matrix.binary_path }}" "${{ matrix.asset_name }}"
+          else
+            # Fallback caso o nome do binário gerado seja diferente do esperado
+            FOUND=$(find bin -maxdepth 1 -type f -executable | head -n 1)
+            echo "Encontrado: $FOUND"
+            mv "$FOUND" "${{ matrix.asset_name }}"
+          fi
+
+      - name: Publicar na aba Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ matrix.asset_name }}
