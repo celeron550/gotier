@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Name=My Product
+Comment=A gotier-app application
+# The Exec line includes %u to pass the URL to the application
+Exec=/usr/local/bin/gotier-app.exe %u
+Terminal=false
+Type=Application
+Icon=gotier-app.exe
+Categories=Utility;
+StartupWMClass=gotier-app.exe
+
+ 
