@@ -6,9 +6,10 @@ import (
 	"os"
 	"path/filepath"
 	"time"
-
+	"strings"
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"goti/gotier-app/tierlist"
+	"encoding/base64"
 )
 
 // MediaItem é o item concreto que a interface gráfica renderiza.
@@ -175,4 +176,57 @@ func (s *TierListService) SetTitle(newTitle string) *tierlist.TierList[MediaItem
 		s.tl.Title = newTitle
 	}
 	return s.tl
+}
+
+// cleanTitleFromFilename transforma "super_mario-world.png" em "super mario world"
+func cleanTitleFromFilename(filename string) string {
+	base := filepath.Base(filename)
+	name := strings.TrimSuffix(base, filepath.Ext(base))
+	name = strings.ReplaceAll(name, "_", " ")
+	name = strings.ReplaceAll(name, "-", " ")
+	return strings.TrimSpace(name)
+}
+
+// AddItemFromBase64 salva uma imagem enviada pelo frontend (drag & drop / input multiple)
+// e já adiciona o item no Pool.
+func (s *TierListService) AddItemFromBase64(title string, filename string, dataURL string) (*tierlist.TierList[MediaItem], error) {
+	if strings.TrimSpace(title) == "" {
+		title = cleanTitleFromFilename(filename)
+	}
+
+	// Remove o prefixo "data:image/png;base64," se existir
+	parts := strings.SplitN(dataURL, ",", 2)
+	rawB64 := dataURL
+	if len(parts) == 2 {
+		rawB64 = parts[1]
+	}
+
+	decoded, err := base64.StdEncoding.DecodeString(rawB64)
+	if err != nil {
+		return nil, fmt.Errorf("erro ao decodificar imagem: %w", err)
+	}
+
+	ext := filepath.Ext(filename)
+	if ext == "" {
+		ext = ".png"
+	}
+
+	if err := os.MkdirAll("./cache_images", 0o755); err != nil {
+		return nil, err
+	}
+
+	savedName := fmt.Sprintf("%d_%s%s", time.Now().UnixNano(), strings.ReplaceAll(title, " ", "_"), ext)
+	dstPath := filepath.Join("./cache_images", savedName)
+
+	if err := os.WriteFile(dstPath, decoded, 0o644); err != nil {
+		return nil, err
+	}
+
+	item := MediaItem{
+			ID:    fmt.Sprintf("%d", time.Now().UnixNano()),
+			Title: title,     // se o campo na sua struct se chamar Title
+			Image: savedName, // APENAS o nome do arquivo, sem "/images/"
+		}
+	s.tl.Pool = append(s.tl.Pool, item)
+	return s.tl, nil
 }

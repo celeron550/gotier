@@ -22,10 +22,11 @@
 
     <!-- Formulário rápido para adicionar novos itens ao Pool -->
     <section class="add-item-bar">
-      <input type="text" id="input-item-title" placeholder="Nome do jogo, filme ou obra..." />
-      <button id="btn-pick-image" type="button">Escolher Foto</button>
-      <span id="selected-image-label" class="img-label">Sem foto</span>
-      <button id="btn-add-item" type="button">Adicionar ao Pool</button>
+          <input type="file" id="item-image-input" accept="image/*" multiple hidden />
+          <input type="text" id="input-item-title" placeholder="Nome do jogo, filme ou obra..." />
+          <button id="btn-pick-image" type="button">Escolher Foto</button>
+          <span id="selected-image-label" class="img-label">Sem foto</span>
+          <button id="btn-add-item" type="button">Adicionar ao Pool</button>
     </section>
 
     <!-- Banco de reservas (itens ainda não classificados) -->

@@ -2,15 +2,15 @@ import '../public/style.css'
 import * as TierListService from '../bindings/goti/gotier-app/tierlistservice.js';
 
 let draggedItem = null;
-
-let selectedImageName = '';
-const selectedImageLabel = document.getElementById('selected-image-label');
+let selectedFiles = [];
 
 // Elementos da tela
 const titleEl = document.getElementById('tierlist-title');
 const boardEl = document.getElementById('board');
 const poolEl = document.getElementById('pool');
 const inputTitleEl = document.getElementById('input-item-title');
+const itemImageInput = document.getElementById('item-image-input');
+const selectedImageLabel = document.getElementById('selected-image-label');
 const editModal = document.getElementById('edit-tier-modal');
 const editRankInput = document.getElementById('edit-tier-rank');
 const editColorInput = document.getElementById('edit-tier-color');
@@ -19,6 +19,7 @@ const modalTitle = editModal.querySelector('h3');
 const btnDeleteTier = document.getElementById('btn-delete-tier');
 let editingOldRank = null;
 let isCreatingTier = false;
+
 // Carrega o estado inicial do backend em Go
 async function loadState() {
   try {
@@ -53,8 +54,9 @@ function render(state) {
     members.className = 'tier-members';
     members.dataset.rank = tier.rank;
 
-    // Eventos de Drag-and-Drop na linha da Tier
+    // Eventos de Drag-and-Drop na linha da Tier (cards)
     members.addEventListener('dragover', (e) => {
+      if (e.dataTransfer?.types?.includes('Files')) return;
       e.preventDefault();
       members.classList.add('drag-over');
     });
@@ -64,6 +66,7 @@ function render(state) {
     });
 
     members.addEventListener('drop', async (e) => {
+      if (e.dataTransfer?.types?.includes('Files')) return;
       e.preventDefault();
       members.classList.remove('drag-over');
       if (!draggedItem) return;
@@ -127,16 +130,125 @@ function createCard(item) {
   return card;
 }
 
-// Botão de escolher foto:
-document.getElementById('btn-pick-image').addEventListener('click', async () => {
+// --- Abrir e Salvar arquivo .tier ---
+
+document.getElementById('btn-open').addEventListener('click', async () => {
   try {
-    const fileName = await TierListService.PickImage();
-    if (fileName) {
-      selectedImageName = fileName;
-      selectedImageLabel.textContent = 'Foto selecionada!';
+    const updated = await TierListService.OpenFile();
+    if (updated) {
+      render(updated);
     }
   } catch (err) {
-    console.error('Erro ao escolher imagem:', err);
+    console.error('Erro ao abrir .tier:', err);
+    alert('Erro ao abrir arquivo .tier: ' + err);
+  }
+});
+
+document.getElementById('btn-save').addEventListener('click', async () => {
+  try {
+    await TierListService.SaveFile();
+  } catch (err) {
+    console.error('Erro ao salvar .tier:', err);
+    alert('Erro ao salvar arquivo .tier: ' + err);
+  }
+});
+
+// --- Utilitários para Imagens ---
+
+function formatTitleFromFile(filename) {
+  return filename
+    .replace(/\.[^/.]+$/, '') // remove a extensão (.png, .jpg, etc.)
+    .replace(/[_-]+/g, ' ')   // troca _ e - por espaço
+    .replace(/\s+/g, ' ')     // remove espaços duplos
+    .trim();
+}
+
+function readFileAsDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function importImageFiles(fileList, customTitleForSingle = '') {
+  const files = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
+  if (files.length === 0) return;
+
+  let updated;
+  for (const file of files) {
+    const dataURL = await readFileAsDataURL(file);
+    const title =
+      files.length === 1 && customTitleForSingle.trim()
+        ? customTitleForSingle.trim()
+        : formatTitleFromFile(file.name);
+
+    updated = await TierListService.AddItemFromBase64(title, file.name, dataURL);
+  }
+
+  if (updated) {
+    render(updated);
+  }
+}
+
+// --- Seleção de Fotos (1 ou várias) ---
+
+document.getElementById('btn-pick-image').addEventListener('click', () => {
+  itemImageInput.click();
+});
+
+itemImageInput.addEventListener('change', () => {
+  selectedFiles = Array.from(itemImageInput.files).filter((f) =>
+    f.type.startsWith('image/')
+  );
+
+  if (selectedFiles.length === 0) {
+    selectedImageLabel.textContent = 'Sem foto';
+    inputTitleEl.placeholder = 'Nome do jogo, filme ou obra...';
+    return;
+  }
+
+  if (selectedFiles.length === 1) {
+    selectedImageLabel.textContent = selectedFiles[0].name;
+    if (!inputTitleEl.value.trim()) {
+      inputTitleEl.value = formatTitleFromFile(selectedFiles[0].name);
+      inputTitleEl.select();
+    }
+  } else {
+    selectedImageLabel.textContent = `${selectedFiles.length} fotos selecionadas`;
+    inputTitleEl.value = '';
+    inputTitleEl.placeholder = `${selectedFiles.length} imagens selecionadas (usará o nome de cada arquivo)`;
+  }
+});
+
+// --- Drag and Drop de Arquivos no Pool ---
+
+// Evita que a janela abra a imagem se soltar fora da área
+['dragenter', 'dragover', 'dragleave', 'drop'].forEach((evt) => {
+  window.addEventListener(evt, (e) => {
+    if (e.dataTransfer?.types?.includes('Files')) {
+      e.preventDefault();
+    }
+  });
+});
+
+poolEl.addEventListener('dragover', (e) => {
+  if (e.dataTransfer?.types?.includes('Files')) {
+    e.preventDefault();
+    poolEl.classList.add('drag-over-files');
+  }
+});
+
+poolEl.addEventListener('dragleave', () => {
+  poolEl.classList.remove('drag-over-files');
+});
+
+poolEl.addEventListener('drop', async (e) => {
+  poolEl.classList.remove('drag-over-files');
+  if (e.dataTransfer?.files?.length > 0) {
+    e.preventDefault();
+    await importImageFiles(e.dataTransfer.files);
   }
 });
 
@@ -144,15 +256,23 @@ document.getElementById('btn-pick-image').addEventListener('click', async () => 
 
 document.getElementById('btn-add-item').addEventListener('click', async () => {
   const title = inputTitleEl.value.trim();
-  if (!title) return;
 
-  const id = String(Date.now());
   try {
-    const updated = await TierListService.AddItem(id, title, selectedImageName);
+    if (selectedFiles.length > 0) {
+      await importImageFiles(selectedFiles, title);
+    } else {
+      if (!title) return;
+      const id = String(Date.now());
+      const updated = await TierListService.AddItem(id, title, '');
+      render(updated);
+    }
+
+    // Limpa o formulário para o próximo item
+    selectedFiles = [];
+    itemImageInput.value = '';
     inputTitleEl.value = '';
-    selectedImageName = '';
+    inputTitleEl.placeholder = 'Nome do jogo, filme ou obra...';
     selectedImageLabel.textContent = 'Sem foto';
-    render(updated);
   } catch (err) {
     console.error('Erro ao adicionar item:', err);
   }
@@ -164,6 +284,8 @@ inputTitleEl.addEventListener('keydown', (e) => {
     document.getElementById('btn-add-item').click();
   }
 });
+
+// --- Modal de Criar / Editar / Excluir Tier ---
 
 document.getElementById('btn-add-tier').addEventListener('click', openCreateTierModal);
 
@@ -191,8 +313,8 @@ function openCreateTierModal() {
   editingOldRank = null;
   modalTitle.textContent = 'Nova Tier';
   editRankInput.value = '';
-  editColorInput.value = '#a78bfa'; // Cor padrão inicial
-  btnDeleteTier.style.display = 'none'; // Esconde o botão Excluir ao criar
+  editColorInput.value = '#a78bfa';
+  btnDeleteTier.style.display = 'none';
   editModal.classList.remove('hidden');
   editRankInput.focus();
 }
@@ -203,7 +325,7 @@ function openEditTierModal(tier) {
   modalTitle.textContent = 'Editar Tier';
   editRankInput.value = tier.rank;
   editColorInput.value = tier.color && tier.color.startsWith('#') ? tier.color : '#cccccc';
-  btnDeleteTier.style.display = 'inline-block'; // Mostra o botão Excluir ao editar
+  btnDeleteTier.style.display = 'inline-block';
   editModal.classList.remove('hidden');
   editRankInput.focus();
 }
@@ -213,22 +335,7 @@ function closeEditTierModal() {
   editModal.classList.add('hidden');
 }
 
-// Botões do modal
 document.getElementById('btn-cancel-edit-tier').addEventListener('click', closeEditTierModal);
-
-document.getElementById('btn-save-edit-tier').addEventListener('click', async () => {
-  const newRank = editRankInput.value.trim();
-  const newColor = editColorInput.value;
-  if (!newRank || !editingOldRank) return;
-
-  try {
-    const updated = await TierListService.UpdateTier(editingOldRank, newRank, newColor);
-    closeEditTierModal();
-    render(updated);
-  } catch (err) {
-    alert('Erro ao editar Tier: ' + err);
-  }
-});
 
 // Fecha o modal ao clicar fora da caixa
 editModal.addEventListener('click', (e) => {

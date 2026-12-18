@@ -274,3 +274,9 @@ button.danger:hover {
   background-color: #7f1d1d;
   color: #fef2f2;
 }
+
+#pool.drag-over-files {
+  outline: 2px dashed #a78bfa;
+  outline-offset: -4px;
+  background-color: rgba(167, 139, 250, 0.1);
+}
