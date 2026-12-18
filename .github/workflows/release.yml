@@ -3,10 +3,9 @@ name: Build and Release
 on:
   push:
     tags:
-      - 'v*' # Dispara sempre que você subir uma tag começando com "v" (ex: v1.0.0)
-
+      - 'v*' 
 permissions:
-  contents: write # Necessário para criar a Release automaticamente
+  contents: write 
 
 jobs:
   build:
@@ -32,7 +31,7 @@ jobs:
       - name: Instalar Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.23'
+          go-version: '1.26'
 
       - name: Instalar Node.js
         uses: actions/setup-node@v4
