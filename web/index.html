@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Goti - Go TierMaker</title>
+</head>
+<body>
+  <header class="topbar">
+    <h1 id="tierlist-title" contenteditable="true" spellcheck="false" title="Clique para editar o título">Goti - Go TierMaker</h1>
+    <div class="actions">
+      <button id="btn-add-tier">+ Nova Tier</button>
+      <button id="btn-open">Abrir .tier</button>
+      <button id="btn-save" class="primary">Salvar .tier</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Área das linhas (S, A, B, C, D...) -->
+    <section id="board" class="board"></section>
+
+    <!-- Formulário rápido para adicionar novos itens ao Pool -->
+    <section class="add-item-bar">
+          <input type="file" id="item-image-input" accept="image/*" multiple hidden />
+          <input type="text" id="input-item-title" placeholder="Nome do jogo, filme ou obra..." />
+          <button id="btn-pick-image" type="button">Escolher Foto</button>
+          <span id="selected-image-label" class="img-label">Sem foto</span>
+          <button id="btn-add-item" type="button">Adicionar ao Pool</button>
+    </section>
+
+    <!-- Banco de reservas (itens ainda não classificados) -->
+    <section class="pool-container">
+      <h2>Pool (Não classificados)</h2>
+      <div id="pool" class="pool"></div>
+    </section>
+  </main>
+  <input type="file" id="open-tier-input" accept=".tier,application/zip" hidden />
+  <!-- Modal de edição da Tier -->
+  <div id="edit-tier-modal" class="modal hidden">
+    <div class="modal-content">
+      <h3>Editar Tier</h3>
+      <label for="edit-tier-rank">Nome (Rank)</label>
+      <input type="text" id="edit-tier-rank" />
+  
+      <label for="edit-tier-color">Cor de fundo</label>
+      <input type="color" id="edit-tier-color" />
+  
+      <div class="modal-actions">
+        <button id="btn-delete-tier" type="button" class="danger">Excluir</button>
+        <div class="modal-actions-right">
+          <button id="btn-cancel-edit-tier" type="button">Cancelar</button>
+          <button id="btn-save-edit-tier" type="button" class="primary">Salvar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

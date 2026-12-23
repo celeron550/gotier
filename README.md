@@ -34,6 +34,21 @@ cd gotier
 wails3 dev
 ```
 
+## Versão web para GitHub Pages
+
+O frontend desktop continua em `frontend/` e usa a API Go/Wails.
+A implementação independente do navegador fica em `web/` e pode ser executada
+separadamente:
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+O workflow `.github/workflows/pages.yml` gera `web/dist/` e publica essa versão
+no GitHub Pages.
+
 ## Como compilar
 
 ```bash
