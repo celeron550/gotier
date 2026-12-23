@@ -403,5 +403,24 @@ document.getElementById('btn-delete-tier').addEventListener('click', async () =>
   }
 });
 
+// Salva o título quando o usuário sai do campo (blur)
+titleEl.addEventListener('blur', async () => {
+  const newTitle = titleEl.textContent.trim() || 'Goti - Go TierMaker';
+  titleEl.textContent = newTitle;
+  try {
+    await TierListService.SetTitle(newTitle);
+  } catch (err) {
+    console.error('Erro ao atualizar título:', err);
+  }
+});
+
+// Se apertar Enter enquanto edita o título, confirma em vez de quebrar linha
+titleEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    titleEl.blur();
+  }
+});
+
 // Inicializa a interface
 loadState();

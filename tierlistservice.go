@@ -171,11 +171,9 @@ func (s *TierListService) RemoveTier(rank string) (*tierlist.TierList[MediaItem]
 }
 
 // SetTitle altera o título principal da TierList.
-func (s *TierListService) SetTitle(newTitle string) *tierlist.TierList[MediaItem] {
-	if newTitle != "" {
-		s.tl.Title = newTitle
-	}
-	return s.tl
+func (s *TierListService) SetTitle(title string) (*tierlist.TierList[MediaItem], error) {
+	s.tl.Title = title
+	return s.tl, nil
 }
 
 // cleanTitleFromFilename transforma "super_mario-world.png" em "super mario world"
