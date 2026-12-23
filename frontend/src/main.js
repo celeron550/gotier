@@ -192,6 +192,8 @@ document.getElementById('btn-open').addEventListener('click', async () => {
 
 document.getElementById('btn-save').addEventListener('click', async () => {
   try {
+    const currentTitle = titleEl.textContent.trim() || 'Goti - Go TierMaker';
+    await TierListService.SetTitle(currentTitle);
     await TierListService.SaveFile();
   } catch (err) {
     console.error('Erro ao salvar .tier:', err);
