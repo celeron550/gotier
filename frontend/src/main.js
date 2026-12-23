@@ -39,7 +39,7 @@ function render(state) {
   poolEl.innerHTML = '';
 
   // 1. Desenha cada Tier (S, A, B, C, D...)
-  (state.tiers || []).forEach((tier) => {
+  (state.tiers || []).forEach((tier, i) => {
     const row = document.createElement('div');
     row.className = 'tier-row';
 
@@ -57,6 +57,7 @@ function render(state) {
     // Eventos de Drag-and-Drop na linha da Tier (cards)
     members.addEventListener('dragover', (e) => {
       if (e.dataTransfer?.types?.includes('Files')) return;
+      if (!draggedItem) return;
       e.preventDefault();
       members.classList.add('drag-over');
     });
@@ -71,11 +72,26 @@ function render(state) {
       members.classList.remove('drag-over');
       if (!draggedItem) return;
 
-      const targetRank = tier.rank;
-      const newIndex = (tier.members || []).length;
+      // Se soltou em cima de um card, usa a posição dele; senão, vai para o fim
+      const targetCard = e.target.closest('.item-card');
+      const cards = Array.from(members.querySelectorAll('.item-card'));
+      let newIndex = cards.length;
+
+      if (targetCard) {
+        const rect = targetCard.getBoundingClientRect();
+        const isAfter = e.clientX > rect.left + rect.width / 2;
+        const cardIdx = cards.indexOf(targetCard);
+        newIndex = isAfter ? cardIdx + 1 : cardIdx;
+      }
+
+      // Se já estava no mesmo rank e antes do destino, ajusta o índice
+      const oldIdx = (tier.members || []).findIndex((m) => m.id === draggedItem.id);
+      if (oldIdx !== -1 && oldIdx < newIndex) {
+        newIndex -= 1;
+      }
 
       try {
-        const updated = await TierListService.MoveItem(draggedItem, targetRank, newIndex);
+        const updated = await TierListService.MoveItem(draggedItem, tier.rank, newIndex);
         render(updated);
       } catch (err) {
         console.error('Erro ao mover item:', err);
@@ -89,8 +105,38 @@ function render(state) {
       members.appendChild(createCard(item));
     });
 
+    // Botões de subir/descer a Tier
+    const controls = document.createElement('div');
+    controls.className = 'tier-controls';
+
+    const btnUp = document.createElement('button');
+    btnUp.type = 'button';
+    btnUp.textContent = '↑';
+    btnUp.title = 'Mover tier para cima';
+    btnUp.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (i === 0) return;
+      const updated = await TierListService.SwapTiers(tier.rank, state.tiers[i - 1].rank);
+      render(updated);
+    });
+
+    const btnDown = document.createElement('button');
+    btnDown.type = 'button';
+    btnDown.textContent = '↓';
+    btnDown.title = 'Mover tier para baixo';
+    btnDown.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (i === state.tiers.length - 1) return;
+      const updated = await TierListService.SwapTiers(tier.rank, state.tiers[i + 1].rank);
+      render(updated);
+    });
+
+    controls.appendChild(btnUp);
+    controls.appendChild(btnDown);
+
     row.appendChild(label);
     row.appendChild(members);
+    row.appendChild(controls);
     boardEl.appendChild(row);
   });
 

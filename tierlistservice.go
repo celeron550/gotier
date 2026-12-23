@@ -230,3 +230,10 @@ func (s *TierListService) AddItemFromBase64(title string, filename string, dataU
 	s.tl.Pool = append(s.tl.Pool, item)
 	return s.tl, nil
 }
+
+func (s *TierListService) SwapTiers(rankA, rankB string) (*tierlist.TierList[MediaItem], error) {
+	if err := s.tl.SwapTiers(tierlist.Rank(rankA), tierlist.Rank(rankB)); err != nil {
+		return nil, err
+	}
+	return s.tl, nil
+}
